@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCGuard — Downloads</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", Arial, sans-serif;
+    background: #f1f4f8; color: #1d2733;
+  }
+  header { background: #12324f; color: #fff; padding: 28px 20px; text-align: center; }
+  header h1 { margin: 0 0 6px; font-size: 26px; }
+  header p { margin: 0; opacity: .85; font-size: 14px; }
+  main {
+    max-width: 1080px; margin: 28px auto; padding: 0 16px;
+    display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+  .card {
+    background: #fff; border-radius: 12px; padding: 22px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08); border-top: 6px solid var(--cor);
+    display: flex; flex-direction: column;
+  }
+  .card h2 { margin: 0 0 4px; color: var(--cor); font-size: 21px; }
+  .desc { font-size: 14px; line-height: 1.5; flex: 1; margin: 10px 0 16px; }
+  .meta { font-size: 13px; color: #5b6774; min-height: 20px; }
+  .btn {
+    display: block; text-align: center; text-decoration: none; font-weight: 600;
+    padding: 12px; border-radius: 8px; margin-top: 10px; font-size: 15px;
+  }
+  .btn.prim { background: var(--cor); color: #fff; }
+  .btn.sec { background: #fff; color: var(--cor); border: 2px solid var(--cor); }
+  .btn.off { pointer-events: none; opacity: .45; }
+  footer { text-align: center; font-size: 12px; color: #6b7682; padding: 10px 16px 30px; }
+  footer a { color: #12324f; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PCGuard — Downloads</h1>
+  <p>Cada botão aponta sempre para a versão mais recente publicada.</p>
+</header>
+
+<main>
+  <!-- Cartão: Pessoal -->
+  <section class="card" style="--cor:#2e7d32" data-produto="pessoal">
+    <h2>PCGuard Pessoal</h2>
+    <div class="meta">Carregando versão...</div>
+    <p class="desc">Manutenção automática para PCs pessoais, sem nenhuma função de domínio ou de TeamViewer.</p>
+    <a class="btn prim off" data-tipo="exe">Baixar instalador</a>
+    <a class="btn sec off" data-tipo="pdf">PDF: o que faz</a>
+  </section>
+
+  <!-- Cartão: Vitus TI -->
+  <section class="card" style="--cor:#1565c0" data-produto="ti">
+    <h2>PCGuard Vitus TI</h2>
+    <div class="meta">Carregando versão...</div>
+    <p class="desc">Versão corporativa do Grupo Vitus, com verificação de domínio e GPO. <b>Não</b> reinstala o TeamViewer.</p>
+    <a class="btn prim off" data-tipo="exe">Baixar instalador</a>
+    <a class="btn sec off" data-tipo="pdf">PDF: o que faz</a>
+  </section>
+
+  <!-- Cartão: Vitus Geral -->
+  <section class="card" style="--cor:#6a1b9a" data-produto="geral">
+    <h2>PCGuard Vitus Geral</h2>
+    <div class="meta">Carregando versão...</div>
+    <p class="desc">Tudo da Vitus TI e, além disso, migra o TeamViewer: desinstala o antigo e instala o TeamViewer Host, uma única vez por máquina.</p>
+    <a class="btn prim off" data-tipo="exe">Baixar instalador</a>
+    <a class="btn sec off" data-tipo="pdf">PDF: o que faz</a>
+  </section>
+</main>
+
+<footer>
+  Se algum botão não carregar, use a <a href="https://github.com/AndrewGithu/callguard-releases/releases" target="_blank">lista completa de versões</a>.
+</footer>
+
+<script>
+  // Repositório público com as releases
+  const REPO = "AndrewGithu/callguard-releases";
+  const PAGINA_RELEASES = "https://github.com/" + REPO + "/releases";
+
+  // Regras de cada produto: prefixo da tag e nomes dos arquivos
+  const PRODUTOS = {
+    pessoal: { teste: t => /^v\d/.test(t), exe: "CallGuard-Setup.exe", pdf: "PCGuard_Pessoal_O_Que_Faz.pdf" },
+    ti:      { teste: t => t.startsWith("pcguard-v"), exe: "PCGuard-Setup.exe", pdf: "PCGuard_VitusTI_O_Que_Faz.pdf" },
+    geral:   { teste: t => t.startsWith("vitus-geral-v"), exe: "PCGuard-Geral-Setup.exe", pdf: "PCGuard_VitusGeral_O_Que_Faz.pdf" }
+  };
+
+  // Converte "pcguard-v2.3.0" em [2,3,0] para comparar versões
+  function numeros(tag) {
+    const m = tag.match(/(\d+)\.(\d+)\.(\d+)/);
+    return m ? m.slice(1).map(Number) : [0, 0, 0];
+  }
+  function compara(a, b) {
+    const x = numeros(a), y = numeros(b);
+    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+    return 0;
+  }
+
+  // Ativa um botão com o link informado
+  function ativa(botao, url) {
+    botao.href = url;
+    botao.classList.remove("off");
+  }
+
+  // Preenche os cartões com a release mais nova de cada produto
+  async function carrega() {
+    let releases = [];
+    try {
+      const r = await fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=100");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      releases = await r.json();
+    } catch (e) {
+      releases = null;
+    }
+
+    document.querySelectorAll(".card").forEach(card => {
+      const regra = PRODUTOS[card.dataset.produto];
+      const meta = card.querySelector(".meta");
+      const btExe = card.querySelector('[data-tipo="exe"]');
+      const btPdf = card.querySelector('[data-tipo="pdf"]');
+
+      // Sem acesso à API: aponta para a lista de versões
+      if (!releases) {
+        meta.textContent = "Não foi possível consultar a versão agora.";
+        ativa(btExe, PAGINA_RELEASES);
+        ativa(btPdf, PAGINA_RELEASES);
+        return;
+      }
+
+      // Release mais nova que tenha o instalador do produto
+      const candidatas = releases
+        .filter(rel => !rel.draft && regra.teste(rel.tag_name))
+        .filter(rel => rel.assets.some(a => a.name === regra.exe))
+        .sort((a, b) => compara(b.tag_name, a.tag_name));
+
+      if (!candidatas.length) {
+        meta.textContent = "Versão não encontrada — veja a lista completa.";
+        ativa(btExe, PAGINA_RELEASES);
+        ativa(btPdf, PAGINA_RELEASES);
+        return;
+      }
+
+      const rel = candidatas[0];
+      const exe = rel.assets.find(a => a.name === regra.exe);
+      const data = new Date(rel.published_at).toLocaleDateString("pt-BR");
+      const mb = (exe.size / 1048576).toFixed(1).replace(".", ",");
+      meta.textContent = "Versão " + numeros(rel.tag_name).join(".") + " · " + data + " · " + mb + " MB";
+      ativa(btExe, exe.browser_download_url);
+
+      // PDF: o da mesma release; se não houver, o da release mais nova que tenha
+      const comPdf = candidatas.find(c => c.assets.some(a => a.name === regra.pdf));
+      if (comPdf) ativa(btPdf, comPdf.assets.find(a => a.name === regra.pdf).browser_download_url);
+      else ativa(btPdf, PAGINA_RELEASES);
+    });
+  }
+
+  carrega();
+</script>
+</body>
+</html>
